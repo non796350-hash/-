@@ -1,0 +1,104 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+local function setup(character)
+    local hum = character:WaitForChild("Humanoid")
+    local hrp = character:WaitForChild("HumanoidRootPart")
+
+    -- ===== UI =====
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "UniversalHub"
+    gui.ResetOnSpawn = false
+    gui.Parent = player:WaitForChild("PlayerGui")
+
+    local frame = Instance.new("Frame", gui)
+    frame.Size = UDim2.new(0, 320, 0, 380)
+    frame.Position = UDim2.new(0.05, 0, 0.2, 0)
+    frame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+    frame.BorderSizePixel = 0
+    frame.Active = true
+    frame.Draggable = true
+
+    local title = Instance.new("TextLabel", frame)
+    title.Size = UDim2.new(1,0,0,50)
+    title.Text = "🟢 UNIVERSAL HUB"
+    title.TextScaled = true
+    title.TextColor3 = Color3.new(1,1,1)
+    title.BackgroundTransparency = 1
+
+    local function makeBtn(text, y)
+        local b = Instance.new("TextButton", frame)
+        b.Size = UDim2.new(0.9,0,0,48)
+        b.Position = UDim2.new(0.05,0,0,y)
+        b.Text = text
+        b.TextScaled = true
+        b.BackgroundColor3 = Color3.fromRGB(45,45,45)
+        b.TextColor3 = Color3.new(1,1,1)
+        b.BorderSizePixel = 0
+        return b
+    end
+
+    local speedBtn = makeBtn("⚡ SPEED : OFF", 60)
+    local jumpBtn  = makeBtn("🦘 JUMP : OFF", 120)
+    local dashBtn  = makeBtn("💨 DASH", 180)
+    local flyBtn   = makeBtn("🕊️ FLY : OFF", 240)
+
+    -- ===== SPEED =====
+    local speedOn = false
+    speedBtn.MouseButton1Click:Connect(function()
+        speedOn = not speedOn
+        hum.WalkSpeed = speedOn and 32 or 16
+        speedBtn.Text = speedOn and "⚡ SPEED : ON" or "⚡ SPEED : OFF"
+    end)
+
+    -- ===== JUMP =====
+    local jumpOn = false
+    jumpBtn.MouseButton1Click:Connect(function()
+        jumpOn = not jumpOn
+        hum.JumpPower = jumpOn and 80 or 50
+        jumpBtn.Text = jumpOn and "🦘 JUMP : ON" or "🦘 JUMP : OFF"
+    end)
+
+    -- ===== DASH =====
+    dashBtn.MouseButton1Click:Connect(function()
+        hrp.AssemblyLinearVelocity =
+            workspace.CurrentCamera.CFrame.LookVector * 120 + Vector3.new(0,20,0)
+    end)
+
+    -- ===== FLY =====
+    local flying = false
+    local gyro, vel
+
+    local function startFly()
+        gyro = Instance.new("BodyGyro", hrp)
+        gyro.P = 9e4
+        gyro.MaxTorque = Vector3.new(9e4,9e4,9e4)
+
+        vel = Instance.new("BodyVelocity", hrp)
+        vel.MaxForce = Vector3.new(9e4,9e4,9e4)
+
+        RunService:BindToRenderStep("Fly", 0, function()
+            gyro.CFrame = workspace.CurrentCamera.CFrame
+            vel.Velocity = workspace.CurrentCamera.CFrame.LookVector * 60
+        end)
+    end
+
+    local function stopFly()
+        RunService:UnbindFromRenderStep("Fly")
+        if gyro then gyro:Destroy() end
+        if vel then vel:Destroy() end
+    end
+
+    flyBtn.MouseButton1Click:Connect(function()
+        flying = not flying
+        flyBtn.Text = flying and "🕊️ FLY : ON" or "🕊️ FLY : OFF"
+        if flying then startFly() else stopFly() end
+    end)
+end
+
+player.CharacterAdded:Connect(setup)
+if player.Character then
+    setup(player.Character)
+end
